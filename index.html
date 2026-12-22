@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Connections (Patriko bday edition)</title>
+  <style>
+    body {
+      max-width: 520px;
+      margin: 40px auto;
+      padding: 0 16px;
+      font-family: Arial, sans-serif;
+      color: #111;
+    }
+
+    h1 { font-size: 24px; }
+    #words { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .word { min-height: 56px; padding: 8px; font-size: 14px; cursor: pointer; }
+    .word.selected { background: #d7d7d7; }
+    #check { margin-top: 12px; }
+    #solved { margin-bottom: 16px; }
+    .group { margin: 8px 0; padding: 10px; border: 1px solid #999; }
+    .category { font-weight: bold; }
+    #complete { margin-top: 16px; }
+body { max-width: 760px; }
+
+.game-area {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 20px;
+  align-items: center;
+}
+
+#timer {
+  font-size: 2rem;
+  font-weight: bold;
+  white-space: nowrap;
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .game-area { grid-template-columns: 1fr; }
+  #timer { text-align: center; }
+}
+
+  </style>
+</head>
+<body>
+  <h1>Connections (Patriko bday edition)</h1>
+  <p>Su gimtadieniu, mielasis pookie! Čia bus žodžiai/frazės, susijusios su tavim ir mūsų friendship and stuff ir tau reikia sugrupuoti:3 Goof luck.</p>
+  <div id="solved"></div>
+ <div class="game-area">
+  <div id="words" aria-label="Words"></div>
+  <p id="timer">Time: 01:00</p>
+</div>
+<button id="check" type="button" disabled>Try</button>
+  <p id="complete" hidden>Omg goof job</p>
+  <audio id="background-audio" src="scarymusic.mp3" loop></audio>
+
+  <script>
+    const backgroundAudio = document.getElementById("background-audio");
+    const timerDisplay = document.getElementById("timer");
+    let secondsLeft = 60;
+    let timerId;
+
+    document.addEventListener("pointerdown", () => {
+      backgroundAudio.play().catch(error => {
+        console.error("Could not play background audio:", error);
+      });
+
+      timerId = setInterval(() => {
+        secondsLeft--;
+
+        if (secondsLeft <= 0) {
+          timerDisplay.textContent = "lol jk";
+          backgroundAudio.pause();
+          backgroundAudio.src = "birthday.mp3";
+          backgroundAudio.play().catch(error => {
+            console.error("Could not play birthday audio:", error);
+          });
+          clearInterval(timerId);
+          return;
+        }
+
+        const minutes = Math.floor(secondsLeft / 60);
+        const seconds = String(secondsLeft % 60).padStart(2, "0");
+        timerDisplay.textContent = `Time: ${minutes}:${seconds}`;
+      }, 1000);
+    }, { once: true });
+
+function shuffle(array) {
+  let currentIndex = array.length;
+
+  // While there remain elements to shuffle...
+  while (currentIndex != 0) {
+
+    // Pick a remaining element...
+    let randomIndex = Math.floor(Math.random() * currentIndex);
+    currentIndex--;
+
+    // And swap it with the current element.
+    [array[currentIndex], array[randomIndex]] = [
+      array[randomIndex], array[currentIndex]];
+  }
+}
+
+    
+   const groups = [
+      { category: "Mano fav tavo bruozai", words: ["goofy", "genuine", "benevolent", "steadfast"] },
+      { category: "Fav draugystes momentai", words: ["jogurtas", "pokalbiai apie jį", "lietuviu pamokos", "musu sleepoveriai"] },
+      { category: "Zodziai/iprociai kuriuos pavogiau is taves", words: ["'nou'", "dry ass 'jo'", "'yis'", "random zodziu trumpinimas"] },
+      { category: "Palinkejimai", words: ["daug keliauti", "rasti darba kuris nedrainina sielos", "vaikai islaikytu egzus", "jausti pilnatvę"] }
+    ];
+
+    const words = [
+      "goofy", "genuine", "benevolent", "steadfast",
+      "jogurtas", "pokalbiai apie jį", "lietuviu pamokos", "musu sleepoveriai",
+      "'nou'", "dry ass 'jo'", "'yis'", "random zodziu trumpinimas",
+      "daug keliauti", "rasti darba kuris nedrainina sielos", "vaikai islaikytu egzus", "jausti pilnatvę"
+    ];
+    const selected = new Set();
+    const solved = new Set();
+    const buttons = new Map();
+    const wordList = document.getElementById("words");
+    const checkButton = document.getElementById("check");
+    shuffle(words);
+    const goofyImage = document.createElement("img");
+    goofyImage.src = "goofy.jpg";
+    goofyImage.alt = "goofy";
+    goofyImage.style.maxWidth = "25%";
+    document.getElementById("solved").before(goofyImage);
+    const bdayImage = document.createElement("img");
+    bdayImage.src = "bday.jpg";
+    bdayImage.alt = "birthday";
+    bdayImage.style.maxWidth = "25%";
+    document.getElementById("solved").before(bdayImage);
+    function render() {
+      for (const word of words) {
+        const button = buttons.get(word);
+        const isSolved = Array.from(solved).some(group => group.words.includes(word));
+        button.hidden = isSolved;
+        button.classList.toggle("selected", selected.has(word));
+        button.setAttribute("aria-pressed", selected.has(word));
+      }
+
+      checkButton.disabled = selected.size !== 4;
+
+      const solvedList = document.getElementById("solved");
+      solvedList.replaceChildren();
+      for (const group of solved) {
+        const row = document.createElement("div");
+        row.className = "group";
+        const category = document.createElement("div");
+        category.className = "category";
+        category.textContent = group.category;
+        const answer = document.createElement("div");
+        answer.textContent = group.words.join(", ");
+        row.append(category, answer);
+        solvedList.append(row);
+      }
+
+      document.getElementById("complete").hidden = solved.size !== groups.length;
+    }
+
+    for (const word of words) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "word";
+      button.textContent = word;
+      button.setAttribute("aria-pressed", "false");
+      button.addEventListener("click", function () {
+        if (selected.has(word)) {
+          selected.delete(word);
+        } else if (selected.size < 4) {
+          selected.add(word);
+        }
+        render();
+      });
+      buttons.set(word, button);
+      wordList.append(button);
+    }
+
+    checkButton.addEventListener("click", function () {
+      const group = groups.find(candidate =>
+        candidate.words.length === selected.size &&
+        candidate.words.every(word => selected.has(word))
+      );
+      if (!group) return;
+      solved.add(group);
+      selected.clear();
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
